@@ -1207,9 +1207,10 @@ static int rkmpp_decode_receive_frame(AVCodecContext *avctx, AVFrame *frame)
             /* send pending data to decoder */
             ret = rkmpp_send_packet(avctx, pkt);
             if (ret == AVERROR(EAGAIN)) {
+                const int low_delay = avctx->flags & AV_CODEC_FLAG_LOW_DELAY;
                 /* some streams might need more packets to start returning frames */
-                ret = rkmpp_get_frame(avctx, frame, 100);
-                if (ret != AVERROR(EAGAIN))
+                ret = rkmpp_get_frame(avctx, frame, low_delay ? MPP_TIMEOUT_NON_BLOCK : 100);
+                if (low_delay || ret != AVERROR(EAGAIN))
                     goto exit;
             } else if (ret < 0) {
                 av_log(avctx, AV_LOG_ERROR, "Decoder failed to send packet: %d\n", ret);
